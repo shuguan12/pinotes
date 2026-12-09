@@ -1,6 +1,6 @@
 # PiNotes
 
-**一款为 macOS 打造的原生轻量始终置顶便签应用** —— 纯 SwiftUI + AppKit 构建，零第三方依赖，视觉参考 Raycast 与 Linear 的克制极简风格。
+**一款为 macOS 打造的原生轻量始终置顶便签应用** —— 100% 纯原生 AppKit 构建，零 SwiftUI 桥接、零第三方依赖，视觉参考 Raycast 与 Linear 的克制极简风格。
 
 ![PiNotes 深浅色界面预览](docs/preview.png)
 
@@ -22,7 +22,7 @@ PiNotes 专注解决这一个高频刚需：
 - **防误删关闭**：空便签点击关闭直接删除；有内容的便签关闭前弹出确认框，避免误操作丢稿。
 - **自动保存与重启恢复**：内容、窗口位置/尺寸、置顶状态与透明度自动保存（输入防抖 + 窗口变动即时保存 + 退出强制落盘），重启后原样恢复。
 - **菜单栏常驻**：`LSUIElement = true` 不占 Dock 空间；左键快速显隐所有便签（无便签时自动新建），右键弹出原生简洁菜单。
-- **原生编辑体验**：封装原生 `NSTextView`，丝滑支持中文输入法（IME）、纯文本粘贴、自动隐藏的 overlay 细滚动条与标准系统快捷键。
+- **原生编辑体验**：直接使用原生 `NSTextView`（同步聚焦、无桥接层开销），丝滑支持中文输入法（IME）、纯文本粘贴、自动隐藏的 overlay 细滚动条与标准系统快捷键。
 
 ## 快速开始
 
@@ -102,8 +102,8 @@ pinotes/
     ├── Theme/
     │   └── DesignTokens.swift                 # 统一视觉常量（圆角、间距、字号、透明度边界）
     ├── Views/
-    │   ├── NoteEditorView.swift               # NSTextView 封装（IME 兼容、纯文本粘贴、overlay 滚动条）
-    │   └── NoteWindowView.swift               # 毛玻璃背景、1px 细边框与 34pt 极简顶栏
+    │   ├── NoteEditorView.swift               # 纯 AppKit NSTextView 容器（IME 兼容、纯文本粘贴、overlay 滚动条）
+    │   └── NoteWindowView.swift               # 纯 AppKit 毛玻璃背景、1px 动态细边框、34pt 可拖拽顶栏与透明度滑块
     └── Windows/
         └── NotePanel.swift                    # NSPanel 配置（置顶层级、全屏浮动、无标题栏拖拽缩放）
 ```

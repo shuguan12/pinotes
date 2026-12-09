@@ -1,11 +1,10 @@
 import AppKit
-import SwiftUI
 
 @MainActor
 final class NoteWindowController: NSObject, NSWindowDelegate {
     let noteID: UUID
     let panel: NotePanel
-    let model: NoteWindowModel
+    let contentView: NoteWindowView
 
     var onContentChange: ((UUID, String) -> Void)?
     var onPinToggle: ((UUID, Bool) -> Void)?
@@ -18,57 +17,50 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
     init(note: NoteItem) {
         self.noteID = note.id
-        self.model = NoteWindowModel(note: note)
         self.panel = NotePanel(contentRect: note.frame.cgRect)
+        self.contentView = NoteWindowView(note: note)
         super.init()
 
         panel.delegate = self
         panel.applyPinned(note.isPinned)
         panel.applyOpacity(note.opacity)
-
-        let rootView = NoteWindowView(model: model)
-        let hostingView = NSHostingView(rootView: rootView)
-        hostingView.wantsLayer = true
-        hostingView.layer?.backgroundColor = NSColor.clear.cgColor
-        hostingView.layer?.cornerRadius = DesignTokens.cornerRadius
-        hostingView.layer?.masksToBounds = true
-        panel.contentView = hostingView
+        panel.contentView = contentView
         panel.invalidateShadow()
 
-        bindModelCallbacks()
+        bindCallbacks()
     }
 
-    private func bindModelCallbacks() {
-        model.onContentChange = { [weak self] newText in
+    private func bindCallbacks() {
+        contentView.onContentChange = { [weak self] newText in
             guard let self else { return }
             self.onContentChange?(self.noteID, newText)
         }
 
-        model.onTogglePin = { [weak self] in
+        contentView.onTogglePin = { [weak self] in
             guard let self else { return }
-            self.model.isPinned.toggle()
-            self.panel.applyPinned(self.model.isPinned)
-            self.onPinToggle?(self.noteID, self.model.isPinned)
+            self.contentView.isPinned.toggle()
+            self.panel.applyPinned(self.contentView.isPinned)
+            self.onPinToggle?(self.noteID, self.contentView.isPinned)
         }
 
-        model.onOpacityChange = { [weak self] newOpacity in
+        contentView.onOpacityChange = { [weak self] newOpacity in
             guard let self else { return }
             self.panel.applyOpacity(newOpacity)
             self.onOpacityChange?(self.noteID, newOpacity, false)
         }
 
-        model.onOpacityCommit = { [weak self] finalOpacity in
+        contentView.onOpacityCommit = { [weak self] finalOpacity in
             guard let self else { return }
             self.panel.applyOpacity(finalOpacity)
             self.onOpacityChange?(self.noteID, finalOpacity, true)
         }
 
-        model.onCreateNew = { [weak self] in
+        contentView.onCreateNew = { [weak self] in
             guard let self else { return }
             self.onCreateNew?(self.noteID)
         }
 
-        model.onRequestClose = { [weak self] in
+        contentView.onRequestClose = { [weak self] in
             self?.requestClose()
         }
     }
@@ -76,26 +68,10 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     func show(makeKey: Bool = true) {
         if makeKey {
             panel.makeKeyAndOrderFront(nil)
-            DispatchQueue.main.async { [weak self] in
-                guard let self, let contentView = self.panel.contentView,
-                      let textView = Self.findTextView(in: contentView) else { return }
-                self.panel.makeFirstResponder(textView)
-            }
+            panel.makeFirstResponder(contentView.editorView.textView)
         } else {
             panel.orderFront(nil)
         }
-    }
-
-    private static func findTextView(in view: NSView) -> NSTextView? {
-        if let textView = view as? NSTextView {
-            return textView
-        }
-        for subview in view.subviews {
-            if let found = findTextView(in: subview) {
-                return found
-            }
-        }
-        return nil
     }
 
     func hide() {
@@ -103,7 +79,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     }
 
     func requestClose() {
-        if model.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if contentView.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             closeAndDelete()
             return
         }
@@ -141,11 +117,11 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     // MARK: - NSWindowDelegate
 
     func windowDidBecomeKey(_ notification: Notification) {
-        model.isKeyWindow = true
+        contentView.isKeyWindow = true
     }
 
     func windowDidResignKey(_ notification: Notification) {
-        model.isKeyWindow = false
+        contentView.isKeyWindow = false
     }
 
     func windowDidMove(_ notification: Notification) {
