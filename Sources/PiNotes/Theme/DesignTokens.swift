@@ -1,5 +1,4 @@
 import CoreGraphics
-import SwiftUI
 
 enum DesignTokens {
     static let defaultWindowWidth: Double = 300
